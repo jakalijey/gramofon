@@ -1,6 +1,6 @@
 # Gramofon Terms of Use
 
-Last updated: 24 November 2026
+Last updated: 1 December 2026
 
 Gramofon is a music app made by Heylogram. By using it you accept these terms.
 
@@ -28,9 +28,10 @@ Gramofon is a music app made by Heylogram. By using it you accept these terms.
 
 ## Artist earnings
 
-- Half of every membership goes to the artists that member plays, split by plays. A play counts after a member listens to a song for 30 seconds. An artist who is also a member counts like any other member, so their plays of their own songs count too. Plays that look automated are not counted.
+- Half of every membership goes to the artists that member plays, split by plays. Songs from Audius count the same way. A play counts after a member listens to a song for 30 seconds. An artist who is also a member counts like any other member, so their plays of their own songs count too. Plays that look automated are not counted.
+- Artists on Audius: when members play a song from Audius, its artist's share is kept for their Audius account. To collect it, the artist signs in with Audius in the recording room ("My songs are on Audius") and adds a Bitcoin Cash address. It is paid like any other balance, in the month it passes $1. Until an address is added, the balance waits for them.
 - Earnings are added up at the end of each month. In the month your balance passes $1, we send it in Bitcoin Cash to the wallet you paid the upload fee from, and we pay the network fee. A balance below $1 carries over to the next month.
-- You can see your plays, listeners, share, balance and payouts at any time: in the recording room, tap "My songs and earnings". In the browser you uploaded from it opens straight away; on another device, connect the wallet you paid the upload fee with.
+- You can see your plays, listeners, share, balance and payouts at any time: in the recording room, tap "My songs and earnings". In the browser you uploaded from it opens straight away; on another device, connect the wallet you paid the upload fee with. Artists on Audius see the same after signing in with Audius.
 - A monthly report with the same numbers is emailed only if you chose it when you uploaded, or turned it on later under "My songs and earnings". You can turn it off there, or by replying "stop" to a report. Either way, "My songs and earnings" always shows the same numbers.
 
 ## Payments
@@ -39,7 +40,11 @@ Payments are made on the Bitcoin Cash blockchain and cannot be reversed by us. I
 
 ## Music
 
-Songs are uploaded by their artists, and every song is reviewed by hand before it goes on the gramophone. Artists keep all rights to their music. You may listen for your own personal use; downloading, recording or sharing the songs is not allowed.
+Songs on Gramofon are uploaded by their artists, and every one is reviewed by hand before it goes on the gramophone. Artists keep all rights to their music.
+
+Songs marked Audius come from Audius, an open music network, and play straight from Audius under the Open Music License their artists chose; while one plays, the artist's name, a link to the song on Audius and the license are shown. They are not reviewed by us. Audius's API terms apply to them: https://audius.co/legal/api-terms
+
+For every song, you may listen for your own personal use; downloading, recording or sharing the songs is not allowed.
 
 ## No guarantees
 

@@ -1,6 +1,6 @@
 # Gramofon Privacy Policy
 
-Last updated: 24 November 2026
+Last updated: 1 December 2026
 
 Gramofon is a music app made by Heylogram. In short: you have no account with us, there are no cookies, no analytics and no ads. Your payment is a public Bitcoin Cash transaction.
 
@@ -30,7 +30,7 @@ The board in the entrance hall shows the song name, the artist name and the revi
 
 ## Plays
 
-Half of every membership goes to the artists you play, so we count plays. When you have listened to an uploaded song for 30 seconds, your browser tells our server, and we record the song, the time and the wallet address your membership was paid from. We use these records only to share membership money between artists, to send artists their monthly numbers (how many plays and how many listeners, never who), and to spot plays that look automated, which are not counted. When an artist plays their own song, the play counts and their report shows how many of the plays were their own. We keep them for 13 months.
+Half of every membership goes to the artists you play, so we count plays. When you have listened to a song for 30 seconds (an uploaded song or one from Audius), your browser tells our server, and we record the song, the time and the wallet address your membership was paid from. We use these records only to share membership money between artists, to send artists their monthly numbers (how many plays and how many listeners, never who), and to spot plays that look automated, which are not counted. When an artist plays their own song, the play counts and their report shows how many of the plays were their own. We keep them for 13 months.
 
 ## Radio
 
@@ -44,7 +44,15 @@ Your listening ticket, the end date of your membership and an unfinished payment
 
 ## Music and covers
 
-Songs and covers come from api.heylogram.com. To play a song, your browser sends your listening ticket with the request. The songs themselves are stored with Contabo in Europe; no listener data is stored there.
+Songs uploaded to Gramofon and their covers come from api.heylogram.com. To play a song, your browser sends your listening ticket with the request. The songs themselves are stored with Contabo in Europe; no listener data is stored there.
+
+## Songs from Audius
+
+Some songs in the playlist come from Audius (audius.co), an open music network, where their artists share them under the Open Music License. Their list, covers and sound come straight from Audius: your browser connects to api.audius.co and the servers it points to, so Audius receives your IP address, which songs you load and, when you search, what you typed. We don't send Audius anything about you. Your plays of Audius songs are counted on our server like any other play (see Plays), so their artists get their share. Audius's privacy policy applies to these requests: https://audius.co/legal/privacy-policy. If you heart an Audius song, only its Audius number is kept in your browser; its details are fetched from Audius again on your next visit.
+
+## If you are an artist on Audius
+
+You can sign in with Audius in the recording room to see your plays and collect your share. Audius shows you what Gramofon asks for (your public profile only) and sends a one-time code back to this page. Our server exchanges the code with Audius, reads your Audius user number, handle, display name and whether you are verified, and gives the access back to Audius right away: we don't keep Audius access tokens, and we never see your Audius password or email. We keep your Audius user number, handle and name with your plays and earnings, together with the Bitcoin Cash address you add for payouts. Your browser keeps a sign-in pass for 180 days so you don't have to sign in again; "Sign out" removes it. To have this deleted, write to gramofon@heylogram.com.
 
 ## Our servers
 

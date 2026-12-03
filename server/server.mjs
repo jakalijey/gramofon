@@ -1299,7 +1299,40 @@ let dinlemeler = { olay: [] }, sanatcilar = { aylar: {}, odenen: [] }, raporlar 
 const dinlemeYaz = () => jsonYaz(DINLEMELER, dinlemeler, KAYIT_ONEK + "yonetim/dinlemeler.json");
 const sanatciYaz = () => jsonYaz(SANATCILAR, sanatcilar, KAYIT_ONEK + "yonetim/sanatcilar.json");
 const raporYaz = () => jsonYaz(RAPORLAR, raporlar, KAYIT_ONEK + "yonetim/raporlar.json");
+const AUDIUS_API = (E.AUDIUS_API || "https://api.audius.co/v1").replace(/\/$/, ""), AUDIUS_UYGULAMA = "Gramofon", AUDIUS_ANAHTAR = (E.AUDIUS_ANAHTAR || "").trim();
+const AUDIUS = path.join(VERI, "audius.json"), AUDIUS_ID = /^[A-Za-z0-9]{1,16}$/;
+let audius = { sarki: {}, sanatci: {} };
+const audiusYaz = () => jsonYaz(AUDIUS, audius, KAYIT_ONEK + "yonetim/audius.json");
+const AUDIUS_ELE = /(\b(remix|flip|edit|bootleg|cover|mashup|rework|vip|refix|remake|mix|mixtape|set|podcast|episode|live)\b|@|#|\bby\b|\bft\.?\s|\bfeat\.?\s)/i;
+const AUDIUS_TUR_DISI = ["Podcasts", "Audiobooks", "Spoken Word", "Comedy", "Kids"];
+function audiusUygun(t) {
+  return !!(t && t.id && t.user && AUDIUS_ID.test(String(t.user.id)) && t.is_streamable && !t.is_stream_gated && t.access && t.access.stream && !t.license && !(t.remix_of && t.remix_of.tracks && t.remix_of.tracks.length) && !t.cover_original_artist && !AUDIUS_ELE.test(t.title || "") && !AUDIUS_TUR_DISI.includes(t.genre) && t.parental_warning_type !== "explicit" && !t.is_delete && !t.is_unlisted && t.is_available !== false && !(Array.isArray(t.allowed_api_keys) && t.allowed_api_keys.length) && !t.user.is_deactivated);
+}
+async function audiusAl(yol, secenek = {}) {
+  const r = await fetch(AUDIUS_API + yol, { ...secenek, signal: AbortSignal.timeout(1e4) });
+  return { durum: r.status, j: await r.json().catch(() => ({})) };
+}
+async function audiusSarki(no) {
+  const o = audius.sarki[no], simdi = simdiSn();
+  if (o && simdi - o.z < 7 * 86400) return o.uygun ? o : null;
+  let t;
+  try {
+    const { durum, j } = await audiusAl(`/tracks/${encodeURIComponent(no)}?app_name=${AUDIUS_UYGULAMA}`);
+    if (durum === 200 && j.data) t = j.data;
+    else if (durum === 400 || durum === 404) t = null;
+    else throw new Error("audius " + durum);
+  } catch {
+    return o && o.uygun ? o : null;
+  }
+  audius.sarki[no] = t ? { uygun: audiusUygun(t), u: String(t.user.id), ad: temiz(t.title, 120), sn: temiz(t.user.name, 80), z: simdi } : { uygun: false, z: simdi };
+  await audiusYaz();
+  return audius.sarki[no].uygun ? audius.sarki[no] : null;
+}
 function sarkiSanatcisi(id) {
+  if (id.startsWith("audius-")) {
+    const s = audius.sarki[id.slice(7)], a = s && s.u ? audius.sanatci[s.u] : null;
+    return { kim: s && s.u ? "audius:" + s.u : "", eposta: "", ad: s ? s.sn || "" : "", adres: a && a.adres || "" };
+  }
   const e = bekleyen.liste.find((x) => x.katalog === id && x.durum === "onay");
   const k = e && kayitlar.txid[e.txid];
   return { kim: k && !k.deneme && ADRES_DESENI.test(k.kim || "") ? k.kim : "", eposta: e && e.raporEposta || "", ad: e ? e.sanatci : "" };
@@ -1308,8 +1341,8 @@ async function dinlemeSay(req, res) {
   const g = await govdeOku(req, 2048);
   const v = paketCoz("", String(g.bilet || ""));
   if (!v || !(Number(v.b) * 1e3 > Date.now())) return yanit(req, res, 401, { hata: "bilet" });
-  const id = String(g.id || "");
-  if (!/^[a-z0-9-]{1,64}$/.test(id) || !((await katalog()).sarkilar || []).some((s) => s.id === id)) return yanit(req, res, 404, { hata: "şarkı yok" });
+  const id = String(g.id || ""), au = /^audius-([A-Za-z0-9]{1,16})$/.exec(id);
+  if (au ? !await audiusSarki(au[1]) : !/^[a-z0-9-]{1,64}$/.test(id) || !((await katalog()).sarkilar || []).some((s) => s.id === id)) return yanit(req, res, 404, { hata: "şarkı yok" });
   const u = String(v.u || ""), t = simdiSn();
   if (!ADRES_DESENI.test(u)) return yanit(req, res, 200, { ok: true, sayildi: false, neden: "deneme" });
   const benim = dinlemeler.olay.filter((o) => o[1] === u && SAYILIR(o[3]) && o[0] > t - 86400);
@@ -1317,7 +1350,7 @@ async function dinlemeSay(req, res) {
   if (benim.length && t - benim[benim.length - 1][0] < 25) kod = 3;
   else if (benim.length >= 150) kod = 4;
   else if (benim.filter((o) => o[2] === id).length >= 25) kod = 5;
-  else if (sarkiSanatcisi(id).kim === u) kod = 2;
+  else if (((a) => a.kim === u || !!a.adres && a.adres === u)(sarkiSanatcisi(id))) kod = 2;
   dinlemeler.olay.push([t, u, id, kod]);
   if (dinlemeler.olay[0][0] < t - 400 * 86400) dinlemeler.olay = dinlemeler.olay.filter((o) => o[0] >= t - 400 * 86400);
   await dinlemeYaz();
@@ -1365,7 +1398,15 @@ function ayHesapla(ay) {
   const sarkilar = Object.entries(sarki).map(([id, s]) => {
     const a = sarkiSanatcisi(id);
     if (a.kim && s.sat > 0) paylar[a.kim] = (paylar[a.kim] || 0) + s.sat;
-    return { id, sayildi: s.sayildi, dinleyen: s.dinleyen.size, kendi: s.kendi, elenen: s.elenen, sat: Math.floor(s.sat), cuzdan: a.kim ? "var" : "yok" };
+    return {
+      id,
+      sayildi: s.sayildi,
+      dinleyen: s.dinleyen.size,
+      kendi: s.kendi,
+      elenen: s.elenen,
+      sat: Math.floor(s.sat),
+      cuzdan: !a.kim ? "yok" : a.kim.startsWith("audius:") ? a.adres ? "audius, adresli" : "audius, adres yok" : "var"
+    };
   });
   for (const k of Object.keys(paylar)) paylar[k] = Math.floor(paylar[k]);
   return { ay, bas, son, uye: uyeSat.size, dagitilan: Math.floor(dagitilan), dinlenmeyen: Math.floor(dinlenmeyen), sarkilar, paylar };
@@ -1423,7 +1464,7 @@ async function ayRaporu(ay, onizle) {
     m.sarkilar.push({ ad: k.ad, sayildi: s.sayildi, dinleyen: s.dinleyen, kendi: s.kendi });
     kisiler.set(e.raporEposta, m);
   }
-  const mailler = [], odenecek = [];
+  const mailler = [], odenecek = [], bekleyenAudius = [];
   for (const [eposta, m] of kisiler) {
     m.pay = m.kim ? h.paylar[m.kim] || 0 : 0;
     m.bakiye = m.kim ? Math.floor(bakiye(m.kim, ay) + m.pay) : 0;
@@ -1432,7 +1473,15 @@ async function ayRaporu(ay, onizle) {
   }
   for (const kim of new Set([...Object.keys(h.paylar), ...sanatcilar.odenen.map((o) => o.kim)])) {
     const b = Math.floor(bakiye(kim, ay) + (h.paylar[kim] || 0));
-    if (usd && b * usd / 1e8 >= ODEME_ESIGI_USD) odenecek.push({ kim, sat: b, usd: Number((b * usd / 1e8).toFixed(2)) });
+    if (!(usd && b * usd / 1e8 >= ODEME_ESIGI_USD)) continue;
+    const tutar = { sat: b, usd: Number((b * usd / 1e8).toFixed(2)) };
+    if (kim.startsWith("audius:")) {
+      const a = audius.sanatci[kim.slice(7)] || {}, s = Object.values(audius.sarki).find((x) => x.u === kim.slice(7));
+      if (a.adres) odenecek.push({ kim, adres: a.adres, audius: a.h || "", ...tutar });
+      else bekleyenAudius.push({ kim, ad: s && s.sn || "", ...tutar });
+      continue;
+    }
+    odenecek.push({ kim, ...tutar });
   }
   if (!onizle) {
     sanatcilar.aylar[ay] = { hesaplandi: simdiSn(), usd, uye: h.uye, dagitilan: h.dagitilan, dinlenmeyen: h.dinlenmeyen, sarkilar: h.sarkilar, paylar: h.paylar };
@@ -1440,7 +1489,92 @@ async function ayRaporu(ay, onizle) {
     await sanatciYaz();
     await raporYaz();
   }
-  return { ay, usd, ...h, mail: mailler.length, odenecek, ...onizle ? { onizleme: mailler.map((m) => ({ konu: m.konu, govde: m.govde })) } : {} };
+  return { ay, usd, ...h, mail: mailler.length, odenecek, bekleyenAudius, ...onizle ? { onizleme: mailler.map((m) => ({ konu: m.konu, govde: m.govde })) } : {} };
+}
+const AUDIUS_DONUSLER = KOKENLER.map((k) => k + "/");
+const audiusPasVer = (no) => imzalaPaket("audius:", { a: no, b: simdiSn() + SANATCI_BILET_SN });
+function audiusPasi(p) {
+  const v = paketCoz("audius:", String(p || ""));
+  return v && Number(v.b) > simdiSn() && AUDIUS_ID.test(String(v.a)) ? String(v.a) : "";
+}
+function sikMi(sayac, req, sinir) {
+  const ip = String(req.headers["x-real-ip"] || req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const simdi = simdiSn(), son = (sayac.get(ip) || []).filter((z) => z > simdi - 60);
+  if (son.length >= sinir) return true;
+  son.push(simdi);
+  sayac.set(ip, son);
+  if (sayac.size > 5e3) sayac.clear();
+  return false;
+}
+async function audiusOzet(no) {
+  const kim = "audius:" + no, d = new Date(), ay = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`, h = ayHesapla(ay);
+  const sarkilar = [];
+  for (const [sn, s] of Object.entries(audius.sarki)) {
+    if (s.u !== no) continue;
+    const id = "audius-" + sn, b = h.sarkilar.find((x) => x.id === id);
+    let toplam = 0;
+    for (const o of dinlemeler.olay) if (o[2] === id && SAYILIR(o[3])) toplam++;
+    if (toplam) sarkilar.push({ ad: s.ad, buAy: { sayildi: b ? b.sayildi : 0, dinleyen: b ? b.dinleyen : 0 }, toplam });
+  }
+  sarkilar.sort((x, y) => y.toplam - x.toplam);
+  let usd = 0;
+  try {
+    usd = await bchUsd();
+  } catch {
+  }
+  const a = audius.sanatci[no] || {};
+  return {
+    audius: { handle: a.h || "", ad: a.ad || "" },
+    adres: a.adres || "",
+    usd,
+    esik: ODEME_ESIGI_USD,
+    sarkilar,
+    buAyPay: Math.floor(h.paylar[kim] || 0),
+    bakiye: Math.floor(bakiye(kim, ay)),
+    odenen: sanatcilar.odenen.filter((o) => o.kim === kim).map((o) => ({ sat: o.sat, zaman: o.zaman }))
+  };
+}
+async function audiusGiris(req, res) {
+  if (sikMi(girisSayac, req, 6)) return yanit(req, res, 429, { hata: "çok deneme" });
+  const g = await govdeOku(req, 4096), kod = String(g.kod || ""), dogrulayici = String(g.dogrulayici || ""), donus = String(g.donus || "");
+  if (!/^[\w.~+/=-]{4,1024}$/.test(kod) || !/^[\w.~-]{43,128}$/.test(dogrulayici) || !AUDIUS_DONUSLER.includes(donus)) return yanit(req, res, 400, { hata: "giriş" });
+  const ek = AUDIUS_ANAHTAR ? { client_id: AUDIUS_ANAHTAR } : {};
+  const json = { "content-type": "application/json" };
+  const tok = await audiusAl("/oauth/token", {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({ grant_type: "authorization_code", code: kod, code_verifier: dogrulayici, redirect_uri: donus, ...ek })
+  });
+  if (tok.durum !== 200 || typeof tok.j.access_token !== "string") return yanit(req, res, 401, { hata: "audius", neden: String(tok.j.error || tok.durum).slice(0, 40) });
+  const me = await audiusAl("/me", { headers: { authorization: "Bearer " + tok.j.access_token } });
+  if (typeof tok.j.refresh_token === "string") audiusAl("/oauth/revoke", { method: "POST", headers: json, body: JSON.stringify({ token: tok.j.refresh_token, ...ek }) }).catch(() => {
+  });
+  const k = me.durum === 200 && me.j ? me.j.data : null;
+  if (!k || !AUDIUS_ID.test(String(k.id))) return yanit(req, res, 502, { hata: "audius profil" });
+  const no = String(k.id), simdi = simdiSn(), a = audius.sanatci[no] || { ilk: simdi };
+  Object.assign(a, { h: temiz(k.handle, 60), ad: temiz(k.name, 80), onayli: !!k.is_verified, son: simdi });
+  audius.sanatci[no] = a;
+  await audiusYaz();
+  yanit(req, res, 200, { pas: audiusPasVer(no), ...await audiusOzet(no) });
+}
+async function audiusOzetUcu(req, res) {
+  if (sikMi(ozetSayac, req, 30)) return yanit(req, res, 429, { hata: "çok deneme" });
+  const g = await govdeOku(req, 2048), no = audiusPasi(g.pas);
+  if (!no) return yanit(req, res, 401, { hata: "pas" });
+  yanit(req, res, 200, await audiusOzet(no));
+}
+async function audiusAdres(req, res) {
+  if (sikMi(ozetSayac, req, 30)) return yanit(req, res, 429, { hata: "çok deneme" });
+  const g = await govdeOku(req, 2048), no = audiusPasi(g.pas);
+  if (!no) return yanit(req, res, 401, { hata: "pas" });
+  let adres = String(g.adres || "").trim().toLowerCase();
+  if (adres && !adres.includes(":")) adres = ONEK + ":" + adres;
+  if (!ADRES_DESENI.test(adres) || !cashaddrKilit(adres)) return yanit(req, res, 400, { hata: "adres" });
+  const a = audius.sanatci[no] || (audius.sanatci[no] = { ilk: simdiSn() });
+  a.adres = adres;
+  a.adresZaman = simdiSn();
+  await audiusYaz();
+  yanit(req, res, 200, await audiusOzet(no));
 }
 async function isit(yalniz) {
   let kat;
@@ -1494,6 +1628,14 @@ async function yonetim(req, res, u) {
     }) });
   }
   if (req.method === "GET" && u.pathname === "/yonetim/parmakizi") return yanit(req, res, 200, parmakizi);
+  if (req.method === "GET" && u.pathname === "/yonetim/audius") {
+    const no = u.searchParams.get("sarki");
+    if (no) return yanit(req, res, 200, AUDIUS_ID.test(no) ? { sayilir: !!await audiusSarki(no), kayit: audius.sarki[no] || null } : { hata: "no" });
+    return yanit(req, res, 200, {
+      sarki: Object.keys(audius.sarki).length,
+      sanatci: Object.entries(audius.sanatci).map(([n, a]) => ({ kim: "audius:" + n, ...a, bakiye: Math.floor(bakiye("audius:" + n)) }))
+    });
+  }
   if (req.method === "GET" && u.pathname === "/yonetim/makbuzlar") {
     return yanit(req, res, 200, { liste: bekleyen.liste.filter((e2) => e2.makbuz && e2.makbuz.durum === "bekliyor" && e2.eposta).map((e2) => ({ id: e2.id, eposta: e2.eposta, konu: e2.makbuz.konu, govde: e2.makbuz.govde })) });
   }
@@ -1514,7 +1656,7 @@ async function yonetim(req, res, u) {
     return yanit(req, res, 200, { ok: true });
   }
   if (u.pathname === "/yonetim/sanatci-odendi") {
-    if (!ADRES_DESENI.test(String(g.kim || "")) || !(Number(g.sat) > 0) || !/^[0-9a-f]{64}$/.test(String(g.txid || ""))) return yanit(req, res, 400, { hata: "kim, sat, txid" });
+    if (!(ADRES_DESENI.test(String(g.kim || "")) || /^audius:[A-Za-z0-9]{1,16}$/.test(String(g.kim || ""))) || !(Number(g.sat) > 0) || !/^[0-9a-f]{64}$/.test(String(g.txid || ""))) return yanit(req, res, 400, { hata: "kim, sat, txid" });
     sanatcilar.odenen.push({ kim: g.kim, sat: Math.floor(Number(g.sat)), txid: g.txid, zaman: simdiSn() });
     await sanatciYaz();
     return yanit(req, res, 200, { ok: true, bakiye: Math.floor(bakiye(g.kim)) });
@@ -1654,9 +1796,11 @@ radyo = await kayitAc(RADYO, KAYIT_ONEK + "yonetim/radyo.json", { liste: [] });
 dinlemeler = await kayitAc(DINLEMELER, KAYIT_ONEK + "yonetim/dinlemeler.json", { olay: [] });
 sanatcilar = await kayitAc(SANATCILAR, KAYIT_ONEK + "yonetim/sanatcilar.json", { aylar: {}, odenen: [] });
 raporlar = await kayitAc(RAPORLAR, KAYIT_ONEK + "yonetim/raporlar.json", { liste: [] });
+audius = await kayitAc(AUDIUS, KAYIT_ONEK + "yonetim/audius.json", { sarki: {}, sanatci: {} });
 if (!fs.existsSync(DINLEMELER)) await dinlemeYaz();
 if (!fs.existsSync(SANATCILAR)) await sanatciYaz();
 if (!fs.existsSync(RAPORLAR)) await raporYaz();
+if (!fs.existsSync(AUDIUS)) await audiusYaz();
 depoyaYedekle(ODEMELER, KAYIT_ONEK + "yonetim/odemeler.json");
 const sunucu = http.createServer(async (req, res) => {
   try {
@@ -1686,6 +1830,9 @@ const sunucu = http.createServer(async (req, res) => {
       if (u.pathname === "/sanatci/giris") return await sanatciGiris(req, res);
       if (u.pathname === "/sanatci/eposta") return await sanatciEposta(req, res);
       if (u.pathname === "/sanatci/ozet") return await sanatciOzetUcu(req, res);
+      if (u.pathname === "/audius/giris") return await audiusGiris(req, res);
+      if (u.pathname === "/audius/ozet") return await audiusOzetUcu(req, res);
+      if (u.pathname === "/audius/adres") return await audiusAdres(req, res);
       if (u.pathname === "/yukle/baslat") return await yuklemeBaslat(req, res);
       if (u.pathname === "/radyo/gonder") return await radyoGonder(req, res);
       const yb = /^\/yukle\/([a-f0-9]{12})\/bitir$/.exec(u.pathname);

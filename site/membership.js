@@ -43,7 +43,7 @@
     return { gun, stil };
   }
   window.GramofonUyelik = {
-    fiyatUsd: 0.01,
+    fiyatUsd: 2,
     bilet: function() {
       if (deneme) {
         try {

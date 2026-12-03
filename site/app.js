@@ -3,7 +3,7 @@
     return document.querySelector(s);
   };
   var cizimHazir = false, uyelik = { aktif: false, bitis: null }, aliniyor = false;
-  var denemeTur = "", hedefSarki = "";
+  var denemeTur = "", hedefSarki = "", audiusAcik = true;
   (function() {
     var q = new URLSearchParams(location.search), oturum = null, s = q.get("sarki");
     if (s && /^[a-z0-9-]{1,64}$/.test(s)) hedefSarki = s;
@@ -161,10 +161,6 @@
     duvarDugmesi();
     if (icerde && !$("#pano-duvar").hidden) $("#pano-duvar").focus();
   });
-  if (window.GramofonAg && GramofonAg.test) {
-    $("#test-serit").hidden = false;
-    olcekKur();
-  }
   (function() {
     var b = $("#saklama"), K = "gramofon-saklama-bildirimi", goruldu = false;
     try {
@@ -181,50 +177,6 @@
       }
     });
   })();
-  var oyAdres = $("#blaze-adres").getAttribute("data-adres");
-  function oyKopyala() {
-    var y = $("#blaze-durum"), bitti = function(m) {
-      y.textContent = m;
-      clearTimeout(y._s);
-      y._s = setTimeout(function() {
-        y.textContent = "";
-        olcekKur();
-      }, 2200);
-      olcekKur();
-    };
-    var elle = function() {
-      window.prompt("Copy this CashTokens address:", oyAdres);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(oyAdres).then(function() {
-      bitti("Copied");
-    }, elle);
-    else elle();
-  }
-  $("#blaze-adres").addEventListener("click", oyKopyala);
-  $("#blaze-kopyala").addEventListener("click", oyKopyala);
-  var qrKutu = $("#blaze-qr"), qrDugme = $("#blaze-qr-ac");
-  function qrGoster(ac) {
-    qrKutu.hidden = !ac;
-    qrDugme.setAttribute("aria-expanded", ac ? "true" : "false");
-    if (ac) $("#blaze-qr-kapat").focus();
-  }
-  qrDugme.addEventListener("click", function(e) {
-    e.stopPropagation();
-    qrGoster(qrKutu.hidden);
-  });
-  $("#blaze-qr-kapat").addEventListener("click", function() {
-    qrGoster(false);
-    qrDugme.focus();
-  });
-  document.addEventListener("keydown", function(e) {
-    if (e.key === "Escape" && !qrKutu.hidden) {
-      qrGoster(false);
-      qrDugme.focus();
-    }
-  });
-  document.addEventListener("click", function(e) {
-    if (!qrKutu.hidden && !qrKutu.contains(e.target) && e.target !== qrDugme) qrGoster(false);
-  });
   var oda = "salon", kapiSaat = 0, salonListe = [];
   $(".duzen").dataset.oda = oda;
   document.documentElement.dataset.oda = oda;
@@ -675,7 +627,7 @@
     $("#pano-duvar-yazi").textContent = uyelik.aktif ? "Playlist" : "Drop a token";
     if (uyelik.aktif && uyelik.bitis) $("#uye-bitis").textContent = tarihYaz(uyelik.bitis);
     var u = Number(GramofonUyelik.fiyatUsd) || 0;
-    $("#fiyat").textContent = "$" + (u >= 1 ? u : u.toFixed(2)) + (window.GramofonAg && GramofonAg.test ? " in test BCH" : " in BCH") + (GramofonUyelik.denemeMi() ? " (test, no real money)" : "");
+    $("#fiyat").textContent = "$" + (u >= 1 ? u : u.toFixed(2)) + " in BCH" + (GramofonUyelik.denemeMi() ? " (test, no real money)" : "");
     if (!GramofonOynatici.durum().parca) $("#simdi-sanatci").textContent = uyelik.aktif ? "Press play" : "Drop a token to listen";
   }
   fetch((window.GramofonAg ? GramofonAg.api : "https://api.heylogram.com/gramofon") + "/odeme/ayar", { cache: "no-store" }).then(function(r) {
@@ -811,6 +763,22 @@
     $("#tam-ad").textContent = p ? p.ad : "";
     $("#tam-sanatci").textContent = sanatciYazi(p);
     if (p) $("#simdi-sanatci").textContent = sanatciYazi(p);
+    var kaynak = $("#simdi-kaynak");
+    kaynak.textContent = "";
+    if (p && p.audius) {
+      var a1 = document.createElement("a"), a2 = document.createElement("a");
+      a1.href = p.baglanti;
+      a1.textContent = "Audius";
+      a2.href = AUDIUS_LISANS;
+      a2.textContent = "Open Music License";
+      [a1, a2].forEach(function(a) {
+        a.target = "_blank";
+        a.rel = "noopener";
+      });
+      kaynak.append(p.telif + " · ", a1, " · ", a2);
+      kaynak.hidden = false;
+    } else kaynak.hidden = true;
+    $("#tam-kaynak").textContent = p && p.audius ? p.telif + " · from Audius · Open Music License" : "";
     var kapak = $("#simdi-kapak");
     if (p && p.kapakBuyuk) {
       if (kapak.getAttribute("src") !== p.kapakBuyuk) kapak.src = p.kapakBuyuk;
@@ -848,7 +816,7 @@
       tamEkran(caliyorDu);
     }
   }
-  var tumListe = [], begeni = [], kip = "hepsi";
+  var tumListe = [], begeni = [], kip = "hepsi", uretimListe = false;
   try {
     begeni = JSON.parse(localStorage.getItem("gramofon-begenilenler") || "[]");
     if (!Array.isArray(begeni)) begeni = [];
@@ -857,7 +825,7 @@
   }
   try {
     var kk = localStorage.getItem("gramofon-liste-kip");
-    kip = kk === "benim" || kk === "radyo" ? kk : "hepsi";
+    kip = kk === "benim" || kk === "radyo" || kk === "audius" && audiusAcik ? kk : "hepsi";
   } catch (e) {
   }
   var KALP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.4-4.5-9.2-9.1C1.5 8 3.7 4.6 7 4.6c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.3 0 5.5 3.4 4.2 6.6-1.8 4.6-9.2 9.1-9.2 9.1z"/></svg>';
@@ -869,9 +837,20 @@
     });
   }
   function kipDizinler() {
+    var d = kipDizinlerHam();
+    if (!aranan) return d;
+    if (kip === "hepsi") return aramaSonuc.slice();
+    if (kip === "audius") return aramaSonuc.filter(function(i) {
+      return tumListe[i] && tumListe[i].audius;
+    });
+    return d.filter(function(i) {
+      return eslesir(tumListe[i], aranan);
+    });
+  }
+  function kipDizinlerHam() {
     if (kip === "benim") return benimDizinler();
     return tumListe.map(function(p, i) {
-      return (kip === "radyo" ? p.havuz : !p.havuz && !p.kalpEk || p.gonderildi) ? i : -1;
+      return (kip === "radyo" ? p.havuz : kip === "audius" ? p.audius && !p.arama && !p.kalpEk : !p.havuz && !p.kalpEk && !p.arama || p.gonderildi) ? i : -1;
     }).filter(function(i) {
       return i >= 0;
     });
@@ -881,9 +860,13 @@
     $("#kip-hepsi").setAttribute("aria-pressed", kip === "hepsi" ? "true" : "false");
     $("#kip-benim").setAttribute("aria-pressed", benim ? "true" : "false");
     $("#kip-radyo").setAttribute("aria-pressed", kip === "radyo" ? "true" : "false");
+    $("#kip-audius").setAttribute("aria-pressed", kip === "audius" ? "true" : "false");
+    $("#kip-audius").hidden = !audiusAcik;
     $("#benim-sayi").textContent = bd.length ? "(" + bd.length + ")" : "";
     $("#benim-bos").hidden = !(benim && !d.length);
     $("#radyo-not").hidden = kip !== "radyo";
+    $("#audius-not").hidden = kip !== "audius";
+    $("#audius-ara-kutu").hidden = !audiusAcik;
     var sn = 0;
     document.querySelectorAll("#liste .satir").forEach(function(li) {
       li.hidden = d.indexOf(Number(li.dataset.i)) < 0;
@@ -928,6 +911,201 @@
   });
   $("#kip-radyo").addEventListener("click", function() {
     kipSec("radyo");
+  });
+  $("#kip-audius").addEventListener("click", function() {
+    kipSec("audius");
+  });
+  var AUDIUS = "https://api.audius.co/v1", AUDIUS_UYGULAMA = "Gramofon", AUDIUS_LISANS = "https://audius.org/open-music-license.pdf";
+  var AUDIUS_ELE = /(\b(remix|flip|edit|bootleg|cover|mashup|rework|vip|refix|remake|mix|mixtape|set|podcast|episode|live)\b|@|#|\bby\b|\bft\.?\s|\bfeat\.?\s)/i;
+  var AUDIUS_TUR_DISI = ["Podcasts", "Audiobooks", "Spoken Word", "Comedy", "Kids"];
+  function audiusUygun(t) {
+    return !!(t && t.id && t.user && /^\/[\w.-]+\/[\w.%-]+$/.test(t.permalink || "") && t.is_streamable && !t.is_stream_gated && t.access && t.access.stream && !t.license && !(t.remix_of && t.remix_of.tracks && t.remix_of.tracks.length) && !t.cover_original_artist && !AUDIUS_ELE.test(t.title || "") && AUDIUS_TUR_DISI.indexOf(t.genre) < 0 && t.parental_warning_type !== "explicit" && /^[A-Za-z0-9]{1,16}$/.test(String(t.id)) && !t.is_delete && !t.is_unlisted && t.is_available !== false && !(Array.isArray(t.allowed_api_keys) && t.allowed_api_keys.length) && !t.user.is_deactivated);
+  }
+  function audiusParca(t) {
+    var k = t.artwork || {}, telif = t.copyright_line && (t.copyright_line.text || (typeof t.copyright_line === "string" ? t.copyright_line : ""));
+    return {
+      id: "audius-" + t.id,
+      ad: t.title,
+      sanatci: t.user.name,
+      tur: "dosya",
+      sure: t.duration,
+      audius: true,
+      kapakKucuk: k["150x150"] || "",
+      kapakBuyuk: k["480x480"] || k["1000x1000"] || "",
+      kapakYedek: Array.isArray(k.mirrors) ? k.mirrors.filter(function(m) {
+        return /^https:\/\/[\w.-]+\/?$/.test(m);
+      }).slice(0, 3) : [],
+      baglanti: "https://audius.co" + t.permalink,
+      telif: telif || "© " + t.user.name,
+      dosya: AUDIUS + "/tracks/" + encodeURIComponent(t.id) + "/stream?app_name=" + AUDIUS_UYGULAMA
+    };
+  }
+  function kapakYedegi(p, alan, src) {
+    var y = p.kapakYedek || [], deneme = p.kapakDeneme || (p.kapakDeneme = {}), i = deneme[alan] || 0, u = null;
+    try {
+      u = new URL(src);
+    } catch (e) {
+    }
+    if (!u || i >= y.length) {
+      p[alan] = "";
+      return "";
+    }
+    deneme[alan] = i + 1;
+    return p[alan] = y[i].replace(/\/+$/, "") + u.pathname;
+  }
+  function kapakYedekle(img, p) {
+    img.addEventListener("error", function() {
+      var yeni = kapakYedegi(p, "kapakKucuk", img.src);
+      if (yeni) {
+        img.src = yeni;
+        return;
+      }
+      var s = document.createElement("span");
+      s.setAttribute("aria-hidden", "true");
+      s.className = "kapak plak-simge";
+      img.replaceWith(s);
+    });
+  }
+  $("#simdi-kapak").addEventListener("error", function() {
+    var p = GramofonOynatici.durum().parca;
+    if (!p || !p.audius) return;
+    var yeni = kapakYedegi(p, "kapakBuyuk", this.src);
+    if (yeni) this.src = yeni;
+    else this.hidden = true;
+  });
+  var AUDIUS_TURLER = ["Pop", "Hip-Hop/Rap", "R&B/Soul", "Rock", "Alternative", "Folk", "Latin", "Jazz", "Lo-Fi", "Electronic"];
+  function audiusTur(tur) {
+    var gec = new Promise(function(ok) {
+      setTimeout(function() {
+        ok(null);
+      }, 7e3);
+    });
+    return Promise.race([fetch(AUDIUS + "/tracks/trending?time=month&limit=40&genre=" + encodeURIComponent(tur) + "&app_name=" + AUDIUS_UYGULAMA).then(function(r) {
+      return r.ok ? r.json() : null;
+    }), gec]).then(function(j) {
+      var l = j && Array.isArray(j.data) ? j.data.filter(audiusUygun) : [];
+      return l.sort(function(a, b) {
+        return (b.user.is_verified ? 1 : 0) - (a.user.is_verified ? 1 : 0);
+      }).slice(0, 10);
+    }, function() {
+      return [];
+    });
+  }
+  function audiusListesi() {
+    if (!audiusAcik) return Promise.resolve([]);
+    var ilk = AUDIUS_TURLER.slice(0, 5), ikinci = AUDIUS_TURLER.slice(5);
+    return Promise.all(ilk.map(audiusTur)).then(function(a) {
+      return Promise.all(ikinci.map(audiusTur)).then(function(b) {
+        return a.concat(b);
+      });
+    }).then(function(gruplar) {
+      var l = [], gorulen = {};
+      for (var i = 0; i < 10; i++) gruplar.forEach(function(g) {
+        var t = g[i];
+        if (t && !gorulen[t.id]) {
+          gorulen[t.id] = 1;
+          l.push(audiusParca(t));
+        }
+      });
+      return audiusKalpliler(gorulen).then(function(k) {
+        return l.concat(k);
+      });
+    }, function() {
+      return [];
+    });
+  }
+  function audiusKalpliler(gorulen) {
+    var idler = begeni.map(function(id) {
+      var m = /^audius-([A-Za-z0-9]+)$/.exec(id);
+      return m ? m[1] : "";
+    }).filter(function(x) {
+      return x && !gorulen[x];
+    }).slice(0, 100);
+    if (!idler.length) return Promise.resolve([]);
+    return fetch(AUDIUS + "/tracks?" + idler.map(function(x) {
+      return "id=" + encodeURIComponent(x);
+    }).join("&") + "&app_name=" + AUDIUS_UYGULAMA).then(function(r) {
+      return r.ok ? r.json() : null;
+    }).then(function(j) {
+      return j && Array.isArray(j.data) ? j.data.filter(audiusUygun).map(function(t) {
+        var p = audiusParca(t);
+        p.kalpEk = true;
+        return p;
+      }) : [];
+    }, function() {
+      return [];
+    });
+  }
+  var aranan = "", aramaSonuc = [], aramaSaat = 0, aramaNo = 0;
+  function kucuk(s) {
+    return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/ı/g, "i");
+  }
+  function eslesir(p, q) {
+    return !!p && kucuk(p.ad + " " + p.sanatci).indexOf(kucuk(q)) >= 0;
+  }
+  function bizdeAra(q) {
+    return tumListe.map(function(p, i) {
+      return (!p.havuz || p.gonderildi) && eslesir(p, q) ? i : -1;
+    }).filter(function(i) {
+      return i >= 0;
+    }).sort(function(a, b) {
+      return (tumListe[a].audius ? 1 : 0) - (tumListe[b].audius ? 1 : 0);
+    });
+  }
+  function ara(q) {
+    var no = ++aramaNo, bizde = bizdeAra(q);
+    aranan = q;
+    aramaSonuc = bizde;
+    kipUygula();
+    $("#audius-ara-durum").textContent = "Searching Audius too…";
+    fetch(AUDIUS + "/tracks/search?query=" + encodeURIComponent(q) + "&limit=60&app_name=" + AUDIUS_UYGULAMA).then(function(r) {
+      return r.ok ? r.json() : null;
+    }).then(function(j) {
+      if (no !== aramaNo) return;
+      var bulunan = j && Array.isArray(j.data) ? j.data.filter(audiusUygun).slice(0, 30) : [], yeni = [], dizin = bizde.slice(), ayni = {};
+      bulunan = bulunan.filter(function(t) {
+        var k = kucuk(t.title + "|" + t.user.name);
+        if (ayni[k]) return false;
+        ayni[k] = 1;
+        return true;
+      });
+      bulunan.forEach(function(t) {
+        var id = "audius-" + t.id, i = tumListe.findIndex(function(p2) {
+          return p2.id === id;
+        });
+        if (i < 0) {
+          var p = audiusParca(t);
+          p.arama = true;
+          yeni.push(p);
+          i = tumListe.length + yeni.length - 1;
+        }
+        if (dizin.indexOf(i) < 0) dizin.push(i);
+      });
+      if (yeni.length) {
+        GramofonOynatici.ekle(yeni);
+        listeCiz(tumListe.concat(yeni), uretimListe);
+      }
+      aramaSonuc = dizin;
+      $("#audius-ara-durum").textContent = dizin.length ? "" : "Nothing found for “" + q + "”.";
+      kipUygula();
+    }, function() {
+      if (no === aramaNo) $("#audius-ara-durum").textContent = bizde.length ? "" : "Audius did not answer. Please try again.";
+    });
+  }
+  $("#audius-ara").addEventListener("input", function() {
+    var q = this.value.trim().replace(/\s+/g, " ").slice(0, 60);
+    clearTimeout(aramaSaat);
+    if (q.length < 2) {
+      aramaNo++;
+      aranan = "";
+      aramaSonuc = [];
+      $("#audius-ara-durum").textContent = "";
+      kipUygula();
+      return;
+    }
+    aramaSaat = setTimeout(function() {
+      ara(q);
+    }, 450);
   });
   var KAPAK_RENK = ["#D97706", "#0D9488", "#16A34A", "#7C3AED"];
   var SIFAT = [
@@ -1148,6 +1326,7 @@
         kp.loading = "lazy";
         kp.width = 40;
         kp.height = 40;
+        if (p.audius) kapakYedekle(kp, p);
       } else {
         kp = document.createElement("span");
         kp.setAttribute("aria-hidden", "true");
@@ -1252,13 +1431,14 @@
     return r.json();
   }) : sunucudanKatalog()).catch(function() {
     return { sarkilar: [] };
-  }), radyoGonderilenler()]).then(function(iki) {
-    var k = iki[0], gonderilen = iki[1];
+  }), radyoGonderilenler(), audiusListesi()]).then(function(iki) {
+    var k = iki[0], gonderilen = iki[1], audiusSarkilari = iki[2] || [];
     var l = (k.sarkilar || []).map(function(s) {
       s.tur = s.tur || "dosya";
       return s;
     });
     var uretim = !l.length;
+    uretimListe = uretim;
     if (uretim) l = uretimListesi();
     var kalpli = begeni.map(function(id) {
       var m = /^radyo-(\d+)$/.exec(id);
@@ -1279,9 +1459,12 @@
       p.havuz = true;
       l.push(p);
     });
+    audiusSarkilari.forEach(function(p) {
+      l.push(p);
+    });
     GramofonOynatici.kur(l, olay);
     salonListe = uretim ? [] : l.filter(function(p) {
-      return !p.radyo || p.gonderildi;
+      return (!p.radyo || p.gonderildi) && !p.audius;
     });
     salonPanosu();
     listeCiz(l, uretim);

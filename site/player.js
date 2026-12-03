@@ -334,6 +334,11 @@
       if (d) dinle = d;
       siraKur(-1);
     },
+    ekle: function(l) {
+      var su = konum >= 0 ? sira[konum] : -1;
+      liste = liste.concat(l);
+      siraKur(su);
+    },
     uyandir,
     cal,
     duraklat,

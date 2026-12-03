@@ -62,6 +62,17 @@ test('repeat off: the music stops after the last song, and play starts from the 
   assert.equal(O.durum().caliyor, true);
 });
 
+test('songs added later (search results) do not stop or move the playing song', () => {
+  const { O } = oynaticiKur(3);
+  O.cal(1);
+  O.ekle([{ id: 'yeni', ad: 'Found by search', tur: 'dosya', dosya: 'https://example.test/yeni' }]);
+  assert.equal(O.durum().dizin, 1);
+  assert.equal(O.durum().caliyor, true);
+  assert.equal(O.liste().length, 4);
+  O.cal(3);
+  assert.equal(O.durum().parca.ad, 'Found by search');
+});
+
 test('repeat accepts only the three modes', () => {
   const { O } = oynaticiKur(2);
   assert.equal(O.tekrar('yanlis'), 'hepsi');

@@ -1,11 +1,8 @@
 (function() {
   var q = new URLSearchParams(location.search), test = false;
   try {
-    if (q.get("test") === "1") sessionStorage.setItem("gramofon-ag", "test");
-    if (q.get("test") === "0") sessionStorage.removeItem("gramofon-ag");
-    test = sessionStorage.getItem("gramofon-ag") === "test";
+    sessionStorage.removeItem("gramofon-ag");
   } catch (e) {
-    test = q.get("test") === "1";
   }
   if (q.has("test")) {
     q.delete("test");
@@ -20,4 +17,20 @@
       return test ? k + "-test" : k;
     }
   };
+  var h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("state") && (h.get("code") || h.get("error"))) {
+    var d = { kod: h.get("code") || "", durum: h.get("state"), hata: h.get("error") || "" };
+    history.replaceState(history.state, "", location.pathname + location.search);
+    try {
+      localStorage.setItem("gramofon-audius-donus", JSON.stringify(d));
+    } catch (e) {
+    }
+    try {
+      if (window.opener && window.opener !== window) {
+        window.opener.postMessage({ gramofonAudius: d }, location.origin);
+        window.close();
+      }
+    } catch (e) {
+    }
+  }
 })();
