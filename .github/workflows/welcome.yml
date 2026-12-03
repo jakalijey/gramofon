@@ -1,0 +1,40 @@
+name: Welcome
+
+# Thanks everyone who opens an issue or a pull request. Runs on pull_request_target so it can comment on pull
+# requests from forks; it never checks out or runs the pull request's code.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.eventName === 'pull_request_target';
+            const who = (pr ? context.payload.pull_request : context.payload.issue).user.login;
+            const number = (pr ? context.payload.pull_request : context.payload.issue).number;
+            const body = pr
+              ? [
+                  `Thanks for the pull request, @${who}!`,
+                  '',
+                  'The tests run now, and a comment here will list which checks passed. Once it is merged, your name goes into',
+                  "Gramofon's party room; tell us here which name you'd like shown (your GitHub name if you say nothing).",
+                  '',
+                  'Merged changes reach https://gramofon.heylogram.com with the daily update.',
+                ].join('\n')
+              : [
+                  `Thanks for writing, @${who}! We read every issue and idea.`,
+                  '',
+                  'If you would like to work on it yourself, say so here, and see CONTRIBUTING.md for how to run the tests.',
+                  "Everyone whose contribution is merged is credited by name in Gramofon's party room.",
+                ].join('\n');
+            await github.rest.issues.createComment({ ...context.repo, issue_number: number, body });

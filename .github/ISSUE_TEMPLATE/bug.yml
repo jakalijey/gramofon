@@ -1,0 +1,22 @@
+name: Bug
+description: Something in Gramofon doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Please don't report security problems here; see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: "1. Open https://gramofon.heylogram.com\n2. ..."
+  - type: input
+    id: browser
+    attributes:
+      label: Browser, device and operating system

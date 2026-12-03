@@ -11,6 +11,21 @@ name if you say nothing).
 
 Contributions are unpaid.
 
+Merged changes reach https://gramofon.heylogram.com with the daily update, so your work is live within a day of merging.
+
+## Bring your own character
+
+The party room is its own room, separate from the gramophone room, and it's open to guests: anyone can bring a character
+to it, and so can brands. Open a "Bring a character to the party room" issue first, with a description or a sketch, so we
+can agree on it before you draw.
+
+- Characters are drawn by code, like everything else in Gramofon: no image or model files.
+- Only bring a character that's yours, or that you're allowed to bring for its owner.
+- Each character lives in its own folder with a short `README.md` (who it belongs to, how it moves) and, if you want a
+  license other than MIT for it, its own `LICENSE`. A brand can keep its character's rights this way; the rest of
+  Gramofon stays MIT.
+- No characters that harass or mock real people or groups (see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)).
+
 ## Where to start
 
 - Issues labelled `good first issue` are small and self-contained.

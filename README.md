@@ -65,5 +65,11 @@ Please report security problems privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This covers everything in the repository, the drawings and characters included. Third-party
-libraries inside `site/payment/payment.js` keep their own licenses, listed in `site/payment/payment.js.LEGAL.txt`.
+MIT, see [LICENSE](LICENSE). This covers everything in the repository, the drawings and characters included, except a
+party room guest character whose folder carries its own `LICENSE`. Third-party libraries inside `site/payment/payment.js`
+keep their own licenses, listed in `site/payment/payment.js.LEGAL.txt`.
+
+## Contributing
+
+Ideas, bugs, pull requests and characters for the party room are all welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Everyone whose contribution is merged is credited by name in the party room.

@@ -1,0 +1,38 @@
+name: Bring a character to the party room
+description: Propose your own character, or your brand's, for Gramofon's party room.
+labels: ["character", "party room"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can bring a character to the party room, people and brands alike. Characters are drawn by code (no image
+        or model files), like everything else in Gramofon. See CONTRIBUTING.md, "Bring your own character".
+  - type: input
+    id: name
+    attributes:
+      label: Character's name
+    validations:
+      required: true
+  - type: textarea
+    id: look
+    attributes:
+      label: What it looks like and how it moves
+      description: A description or a sketch. How does it dance, sit or greet people?
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Who it belongs to
+      description: You, or the brand you represent.
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights
+      options:
+        - label: The character is mine, or I'm allowed to bring it on behalf of its owner
+          required: true
+        - label: I understand it will be published under the license I choose in its folder (MIT if I choose none)
+          required: true
