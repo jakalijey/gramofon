@@ -32,7 +32,8 @@ before(async () => {
     'bekleyenler.json': { liste: [{ id: 'a1b2c3d4e5f6', txid: 'upload-fee', durum: 'onay', katalog: 's1', ad: 'Song One', sanatci: 'Artist' }] },
     'parmakizi.json': { kayitlar: {} }, 'radyo.json': { liste: [] },
     'dinlemeler.json': { olay: [] }, 'sanatcilar.json': { aylar: {}, odenen: [] }, 'raporlar.json': { liste: [] },
-    'katalog-kopya.json': { sarkilar: [{ id: 's1', ad: 'Song One', sanatci: 'Artist', dosya: 's1.flac' }] } };
+    'katalog-kopya.json': { sarkilar: [{ id: 's1', ad: 'Song One', sanatci: 'Artist', dosya: 's1.flac' }] },
+    'audius.json': { sarki: {}, sanatci: {} } };
   for (const [f, v] of Object.entries(records)) writeFileSync(join(dir, f), JSON.stringify(v));
   srv = spawn(process.execPath, [SERVER], {
     env: { ...process.env, PORT: String(PORT), VERI_KLASORU: dir, DEPO_UC: 'http://127.0.0.1:9', DEPO_KOVA: 'test', DEPO_ERISIM: 'test', DEPO_GIZLI: 'test', GRAMOFON_BILET_SIRRI: SECRET },
