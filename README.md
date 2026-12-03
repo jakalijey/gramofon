@@ -66,5 +66,5 @@ Please report security problems privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-© 2026 Heylogram. All rights reserved. Third-party libraries inside `site/payment/payment.js` keep their own licenses, listed in
-`site/payment/payment.js.LEGAL.txt`.
+MIT, see [LICENSE](LICENSE). This covers everything in the repository, the drawings and characters included. Third-party
+libraries inside `site/payment/payment.js` keep their own licenses, listed in `site/payment/payment.js.LEGAL.txt`.
