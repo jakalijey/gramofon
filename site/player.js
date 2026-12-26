@@ -14,6 +14,22 @@
     var p = parca();
     return !!(p && p.tur !== "uretim");
   }
+  var sesDuzeyi = 1;
+  function sesUygula() {
+    var p = parca();
+    if (!p) return;
+    if (p.tur === "uretim") {
+      if (window.GramofonMuzik) window.GramofonMuzik.ses(0.9 * sesDuzeyi);
+    } else if (kazanc) {
+      var db = Math.max(-12, Math.min(6, Number(p.kazanc) || 0));
+      kazanc.gain.value = sesDuzeyi * Math.pow(10, db / 20);
+    } else if (au) au.volume = sesDuzeyi;
+  }
+  function sesAyarla(deger) {
+    if (!Number.isFinite(deger)) return;
+    sesDuzeyi = Math.max(0, Math.min(1, deger));
+    sesUygula();
+  }
   function sesKur() {
     if (au) return;
     au = new Audio();
@@ -60,6 +76,7 @@
       kazanc.connect(an);
       an.connect(ctx.destination);
     } catch (e) {
+      kazanc = null;
       ctx = null;
       an = null;
     }
@@ -179,7 +196,7 @@
         return;
       }
       var b = M.baslat(p.tohum);
-      M.ses(0.9);
+      sesUygula();
       if (b && b.bpm) p.bpm = b.bpm;
       uretimBas = performance.now();
       uretimGecen = 0;
@@ -192,7 +209,7 @@
     } else {
       sesKur();
       sesiAc();
-      if (kazanc) kazanc.gain.value = Math.pow(10, Math.max(-12, Math.min(6, Number(p.kazanc) || 0)) / 20);
+      sesUygula();
       au.src = typeof p.dosya === "function" ? p.dosya() : p.dosya;
       sayacSifirla();
       var s = au.play();
@@ -339,6 +356,7 @@
       liste = liste.concat(l);
       siraKur(su);
     },
+    sesAyarla,
     uyandir,
     cal,
     duraklat,
