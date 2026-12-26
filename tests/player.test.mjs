@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 const kod = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site', 'player.js'), 'utf8');
 
-function oynaticiKur(sarkiSayisi) {
+function oynaticiKur(sarkiSayisi, ek = {}) {
   const sesler = [];
   class SahteSes {
     constructor() { this.dinleyici = {}; this.paused = true; this.ended = false; this.currentTime = 0; this.duration = 100; this._src = ''; sesler.push(this); }
@@ -21,7 +21,7 @@ function oynaticiKur(sarkiSayisi) {
     pause() { this.paused = true; }
     bitir() { this.paused = true; this.ended = true; (this.dinleyici.pause || []).forEach(f => f()); (this.dinleyici.ended || []).forEach(f => f()); }
   }
-  const window = { performance: { now: () => 0 } };
+  const window = { performance: { now: () => 0 }, ...ek };
   const ortam = { window, Audio: SahteSes, navigator: {}, performance: window.performance, setInterval, clearInterval, setTimeout, Math, Number, isFinite };
   vm.createContext(ortam);
   vm.runInContext(kod, ortam);
@@ -78,4 +78,49 @@ test('repeat accepts only the three modes', () => {
   assert.equal(O.tekrar('yanlis'), 'hepsi');
   assert.equal(O.tekrar('kapali'), 'kapali');
   assert.equal(O.durum().tekrar, 'kapali');
+});
+
+test('volume multiplies the current song correction and carries over to radio and back', () => {
+  const kazanc = { gain: {}, connect() {} };
+  const bag = { connect() {} };
+  class AudioContext {
+    state = 'running';
+    createGain() { return kazanc; }
+    createAnalyser() { return bag; }
+    createMediaElementSource() { return bag; }
+  }
+  let radyo;
+  const GramofonMuzik = { baslat() {}, durdur() {}, ses(v) { radyo = v; } };
+  const { O } = oynaticiKur(2, { AudioContext, GramofonMuzik });
+  O.liste()[0].kazanc = -6;
+  O.liste()[1].kazanc = 9;
+  O.ekle([{ tur: 'uretim', tohum: 1 }]);
+  O.sesAyarla(0.5);
+  O.cal(0);
+  assert.equal(kazanc.gain.value, 0.5 * Math.pow(10, -6 / 20));
+  O.sesAyarla(0.25);
+  assert.equal(kazanc.gain.value, 0.25 * Math.pow(10, -6 / 20));
+  try {
+    O.cal(2);
+    assert.equal(radyo, 0.9 * 0.25);
+    O.sesAyarla(0);
+    assert.equal(radyo, 0);
+  } finally {
+    O.duraklat();
+  }
+  O.cal(1);
+  assert.equal(kazanc.gain.value, 0);
+  O.sesAyarla(1);
+  assert.equal(kazanc.gain.value, Math.pow(10, 6 / 20));
+});
+
+test('volume works without Web Audio and ignores invalid values', () => {
+  const { O, ses } = oynaticiKur(1);
+  O.cal(0);
+  assert.equal(ses().volume, 1);
+  O.sesAyarla(0.4);
+  O.sesAyarla(NaN);
+  assert.equal(ses().volume, 0.4);
+  O.sesAyarla(-1);
+  assert.equal(ses().volume, 0);
 });

@@ -724,6 +724,20 @@
   $("#karisik").addEventListener("click", function() {
     GramofonOynatici.karisik(this.getAttribute("aria-pressed") !== "true");
   });
+  var sesCubugu = $("#ses-duzeyi");
+  try {
+    var kayitliSes = localStorage.getItem("gramofon-ses-duzeyi");
+    if (kayitliSes !== null && /^(100|[1-9]?\d)$/.test(kayitliSes)) sesCubugu.value = kayitliSes;
+  } catch (e) {
+  }
+  GramofonOynatici.sesAyarla(sesCubugu.valueAsNumber / 100);
+  sesCubugu.addEventListener("input", function() {
+    GramofonOynatici.sesAyarla(this.valueAsNumber / 100);
+    try {
+      localStorage.setItem("gramofon-ses-duzeyi", this.value);
+    } catch (e) {
+    }
+  });
   var TEKRAR_YAZI = { hepsi: "Repeat: all songs", tek: "Repeat: this song", kapali: "Repeat: off" };
   var TEKRAR_SOZ = { hepsi: "Repeating the playlist.", tek: "Repeating this song.", kapali: "Repeat off: the music stops after the last song." };
   var tekrarVar = typeof GramofonOynatici.tekrar === "function";
